@@ -81,10 +81,17 @@ class WeaknessFirestoreRepositoryImpl implements WeaknessRepository {
         'updatedAt': Timestamp.now(),
       });
 
-      final linked = await _habitsCol(
+      final linkedArray = await _habitsCol(
+        uid,
+      ).where('weaknessIds', arrayContains: weaknessId).get();
+      final linkedLegacy = await _habitsCol(
         uid,
       ).where('weaknessId', isEqualTo: weaknessId).get();
-      for (final doc in linked.docs) {
+      final docsById = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{
+        for (final doc in linkedArray.docs) doc.id: doc,
+        for (final doc in linkedLegacy.docs) doc.id: doc,
+      };
+      for (final doc in docsById.values) {
         if (archiveLinkedHabits) {
           batch.update(doc.reference, {
             'status': HabitStatus.archived.name,
@@ -92,6 +99,7 @@ class WeaknessFirestoreRepositoryImpl implements WeaknessRepository {
           });
         } else {
           batch.update(doc.reference, {
+            'weaknessIds': FieldValue.arrayRemove([weaknessId]),
             'weaknessId': null,
             'updatedAt': Timestamp.now(),
           });

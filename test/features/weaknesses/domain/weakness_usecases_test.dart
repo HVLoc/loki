@@ -45,7 +45,7 @@ void main() {
       await SeedStarterWeaknessesUseCase(weaknessRepo)();
       final habit = Habit(
         id: 'h-eng',
-        weaknessId: 'starter_english',
+        weaknessIds: const ['starter_english', 'starter_time'],
         title: 'Prep 25m',
         status: HabitStatus.active,
         createdAt: DateTime(2026, 11, 23),
@@ -69,7 +69,10 @@ void main() {
 
       final remainingHabits = await habitRepo.getAllHabits();
       expect(remainingHabits.dataOrNull!.length, 1);
-      expect(remainingHabits.dataOrNull!.first.weaknessId, isNull);
+      expect(
+        remainingHabits.dataOrNull!.first.weaknessIds,
+        equals(['starter_time']),
+      );
     },
   );
 }

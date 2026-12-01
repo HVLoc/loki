@@ -40,6 +40,7 @@ class HabitsController extends GetxController {
 
   final RxList<TodayHabitItem> todayItems = <TodayHabitItem>[].obs;
   final RxBool isLoading = false.obs;
+  final RxBool isSaving = false.obs;
   final RxString errorMessage = ''.obs;
   final RxBool notificationDenied = false.obs;
 
@@ -91,47 +92,65 @@ class HabitsController extends GetxController {
     double? metricValue,
     String? note,
   }) async {
-    final res = await _logHabitCheckIn.complete(
-      habitId: habit.id,
-      targetSnapshot: habit.currentTarget,
-      now: now,
-      metricValue: metricValue,
-      note: note,
-    );
-    if (res.isFailure) {
-      errorMessage.value = res.failureOrNull!.message;
-      return;
+    if (isSaving.value) return;
+    isSaving.value = true;
+    try {
+      final res = await _logHabitCheckIn.complete(
+        habitId: habit.id,
+        targetSnapshot: habit.currentTarget,
+        now: now,
+        metricValue: metricValue,
+        note: note,
+      );
+      if (res.isFailure) {
+        errorMessage.value = res.failureOrNull!.message;
+        return;
+      }
+      await loadTodayHabits(now: now);
+    } finally {
+      isSaving.value = false;
     }
-    await loadTodayHabits(now: now);
   }
 
   Future<void> skipHabit(Habit habit, {DateTime? now, String? reason}) async {
-    final res = await _logHabitCheckIn.skip(
-      habitId: habit.id,
-      now: now,
-      skipReason: reason,
-    );
-    if (res.isFailure) {
-      errorMessage.value = res.failureOrNull!.message;
-      return;
+    if (isSaving.value) return;
+    isSaving.value = true;
+    try {
+      final res = await _logHabitCheckIn.skip(
+        habitId: habit.id,
+        now: now,
+        skipReason: reason,
+      );
+      if (res.isFailure) {
+        errorMessage.value = res.failureOrNull!.message;
+        return;
+      }
+      await loadTodayHabits(now: now);
+    } finally {
+      isSaving.value = false;
     }
-    await loadTodayHabits(now: now);
   }
 
   Future<void> undoCheckIn(Habit habit, {DateTime? now}) async {
-    final res = await _logHabitCheckIn.undo(habitId: habit.id, now: now);
-    if (res.isFailure) {
-      errorMessage.value = res.failureOrNull!.message;
-      return;
+    if (isSaving.value) return;
+    isSaving.value = true;
+    try {
+      final res = await _logHabitCheckIn.undo(habitId: habit.id, now: now);
+      if (res.isFailure) {
+        errorMessage.value = res.failureOrNull!.message;
+        return;
+      }
+      await loadTodayHabits(now: now);
+    } finally {
+      isSaving.value = false;
     }
-    await loadTodayHabits(now: now);
   }
 
   Future<bool> saveNewOrEditedHabit({
     Habit? existing,
     required String title,
     String? currentTarget,
-    String? weaknessId,
+    List<String> weaknessIds = const [],
     String? anchorHabitText,
     int? targetDurationMinutes,
     bool metricPromptEnabled = false,
@@ -148,7 +167,7 @@ class HabitsController extends GetxController {
       final habitId = _uuid.v4();
       final habit = Habit(
         id: habitId,
-        weaknessId: weaknessId,
+        weaknessIds: weaknessIds,
         title: title.trim(),
         currentTarget: normalizedTarget,
         anchorHabitText: anchorHabitText?.trim().isEmpty == true
@@ -179,8 +198,7 @@ class HabitsController extends GetxController {
       }
     } else {
       final updated = existing.copyWith(
-        weaknessId: weaknessId,
-        clearWeaknessId: weaknessId == null,
+        weaknessIds: weaknessIds,
         title: title.trim(),
         currentTarget: normalizedTarget,
         clearCurrentTarget: normalizedTarget == null,
@@ -217,18 +235,23 @@ class HabitsController extends GetxController {
     required bool markPreviousCompleted,
   }) async {
     final useCase = _switchHabitTarget;
-    if (useCase == null) return false;
-    final res = await useCase(
-      habitId: habitId,
-      newTarget: newTarget,
-      markPreviousCompleted: markPreviousCompleted,
-    );
-    if (res.isFailure) {
-      errorMessage.value = res.failureOrNull!.message;
-      return false;
+    if (useCase == null || isSaving.value) return false;
+    isSaving.value = true;
+    try {
+      final res = await useCase(
+        habitId: habitId,
+        newTarget: newTarget,
+        markPreviousCompleted: markPreviousCompleted,
+      );
+      if (res.isFailure) {
+        errorMessage.value = res.failureOrNull!.message;
+        return false;
+      }
+      await loadTodayHabits();
+      return true;
+    } finally {
+      isSaving.value = false;
     }
-    await loadTodayHabits();
-    return true;
   }
 
   Future<List<HabitTargetHistory>> fetchTargetHistory(String habitId) async {

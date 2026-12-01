@@ -4,7 +4,7 @@ class DailyHabitDetail {
   const DailyHabitDetail({
     required this.habitId,
     required this.habitTitle,
-    this.weaknessId,
+    this.weaknessIds = const [],
     required this.status,
     this.metricValue,
     this.note,
@@ -12,7 +12,7 @@ class DailyHabitDetail {
 
   final String habitId;
   final String habitTitle;
-  final String? weaknessId;
+  final List<String> weaknessIds;
   final HabitLogStatus? status; // null = missed/pending
   final double? metricValue;
   final String? note;

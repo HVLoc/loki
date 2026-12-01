@@ -35,6 +35,7 @@ class AuthController extends GetxController {
   final RxBool isDarkMode = false.obs;
   final RxString localeCode = 'vi_VN'.obs;
   final RxString statusMessage = ''.obs;
+  final RxBool isLoading = false.obs;
 
   @override
   void onInit() {
@@ -66,15 +67,21 @@ class AuthController extends GetxController {
   }
 
   Future<void> linkWithGoogle() async {
-    final res = await _linkAccount.withGoogle();
-    res.fold(
-      (user) {
-        currentUser.value = user;
-        statusMessage.value = 'Đã liên kết Google thành công!';
-      },
-      // User closed the account chooser: no error message needed.
-      (f) => statusMessage.value = f.code == 'cancelled' ? '' : f.message,
-    );
+    if (isLoading.value) return;
+    isLoading.value = true;
+    try {
+      final res = await _linkAccount.withGoogle();
+      res.fold(
+        (user) {
+          currentUser.value = user;
+          statusMessage.value = 'Đã liên kết Google thành công!';
+        },
+        // User closed the account chooser: no error message needed.
+        (f) => statusMessage.value = f.code == 'cancelled' ? '' : f.message,
+      );
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> linkWithEmail(String email, String password) async {

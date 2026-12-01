@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
+import 'package:loading_overlay_pro/loading_overlay_pro.dart';
 import 'package:loki/core/theme/app_theme.dart';
 import 'package:loki/core/theme/app_widgets.dart';
 import 'package:loki/features/weaknesses/domain/entities/weakness.dart';
@@ -48,15 +49,17 @@ class _WeaknessFormPageState extends State<WeaknessFormPage> {
       return;
     }
     setState(() => _submitting = true);
-    final ok = await ctrl.addOrUpdateWeakness(
-      existing: _editing,
-      title: _titleCtrl.text,
-      actionOrientation: _actionCtrl.text,
-      metricLabel: _metricCtrl.text,
-    );
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (ok) Get.back();
+    try {
+      final ok = await ctrl.addOrUpdateWeakness(
+        existing: _editing,
+        title: _titleCtrl.text,
+        actionOrientation: _actionCtrl.text,
+        metricLabel: _metricCtrl.text,
+      );
+      if (ok && mounted) Get.back();
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -64,73 +67,77 @@ class _WeaknessFormPageState extends State<WeaknessFormPage> {
     final c = AppTheme.colors(context);
     final ctrl = Get.find<WeaknessesController>();
 
-    return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: Text(_editing == null ? 'Thêm điểm yếu' : 'Sửa điểm yếu'),
-        border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                children: [
-                  Text(
-                    'Thông tin điểm yếu',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: c.textSecondary,
+    return LoadingOverlayPro(
+      isLoading: _submitting,
+      progressIndicator: LoadingBouncingLine.circle(backgroundColor: c.primary),
+      child: CupertinoPageScaffold(
+        navigationBar: CupertinoNavigationBar(
+          middle: Text(_editing == null ? 'Thêm điểm yếu' : 'Sửa điểm yếu'),
+          border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  children: [
+                    Text(
+                      'Thông tin điểm yếu',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: c.textSecondary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  LokiCard(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        LokiUnderlineField(
-                          label: 'Điểm yếu',
-                          required: true,
-                          autofocus: _editing == null,
-                          controller: _titleCtrl,
-                          placeholder: 'VD: Tiếng Anh kém',
-                          errorText: _titleError,
-                          onChanged: (_) {
-                            if (_titleError != null) {
-                              setState(() => _titleError = null);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 18),
-                        LokiUnderlineField(
-                          label: 'Định hướng khắc phục',
-                          controller: _actionCtrl,
-                          minLines: 2,
-                          maxLines: 5,
-                          placeholder: 'VD: Học 25 phút mỗi ngày',
-                        ),
-                        const SizedBox(height: 18),
-                        LokiUnderlineField(
-                          label: 'Chỉ số đo',
-                          controller: _metricCtrl,
-                          placeholder: 'VD: Số ngày học/tháng, trang sách',
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    LokiCard(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          LokiUnderlineField(
+                            label: 'Điểm yếu',
+                            required: true,
+                            autofocus: _editing == null,
+                            controller: _titleCtrl,
+                            placeholder: 'VD: Tiếng Anh kém',
+                            errorText: _titleError,
+                            onChanged: (_) {
+                              if (_titleError != null) {
+                                setState(() => _titleError = null);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          LokiUnderlineField(
+                            label: 'Định hướng khắc phục',
+                            controller: _actionCtrl,
+                            minLines: 2,
+                            maxLines: 5,
+                            placeholder: 'VD: Học 25 phút mỗi ngày',
+                          ),
+                          const SizedBox(height: 18),
+                          LokiUnderlineField(
+                            label: 'Chỉ số đo',
+                            controller: _metricCtrl,
+                            placeholder: 'VD: Số ngày học/tháng, trang sách',
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            LokiBottomCtaBar(
-              child: LokiPrimaryButton(
-                label: 'save'.tr,
-                icon: CupertinoIcons.check_mark_circled_solid,
-                onPressed: _submitting ? null : () => _submit(ctrl),
+              LokiBottomCtaBar(
+                child: LokiPrimaryButton(
+                  label: 'save'.tr,
+                  icon: CupertinoIcons.check_mark_circled_solid,
+                  onPressed: _submitting ? null : () => _submit(ctrl),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

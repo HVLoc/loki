@@ -13,188 +13,199 @@ class WeaknessesPage extends GetView<WeaknessesController> {
   Widget build(BuildContext context) {
     final c = AppTheme.colors(context);
 
-    return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: Text('weaknesses_title'.tr),
-        border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
-      ),
-      child: SafeArea(
-        child: LokiFabScrollView(
-          fabLabel: 'Thêm điểm yếu',
-          onFabPressed: () => Get.toNamed(AppRoutes.weaknessForm),
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            slivers: [
-              CupertinoSliverRefreshControl(
-                onRefresh: () => controller.loadWeaknesses(),
-              ),
-              SliverToBoxAdapter(
-                child: Obx(() {
-                  if (controller.isLoading.value &&
-                      controller.weaknesses.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 80),
-                      child: Center(
-                        child: CupertinoActivityIndicator(radius: 14),
-                      ),
-                    );
-                  }
-                  if (controller.weaknesses.isEmpty) {
-                    return const LokiEmptyState(
-                      icon: CupertinoIcons.scope,
-                      title: 'Nhận diện điểm cần cải thiện',
-                      subtitle:
-                          'Thêm điểm yếu để gắn các thói quen hằng ngày và theo dõi tiến bộ.',
-                    );
-                  }
+    return Obx(
+      () => LokiLoadingOverlay(
+        isLoading: controller.isSaving.value,
+        child: CupertinoPageScaffold(
+          navigationBar: CupertinoNavigationBar(
+            middle: Text('weaknesses_title'.tr),
+            border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
+          ),
+          child: SafeArea(
+            child: LokiFabScrollView(
+              fabLabel: 'Thêm điểm yếu',
+              onFabPressed: () => Get.toNamed(AppRoutes.weaknessForm),
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                slivers: [
+                  CupertinoSliverRefreshControl(
+                    onRefresh: () => controller.loadWeaknesses(),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Obx(() {
+                      if (controller.isLoading.value &&
+                          controller.weaknesses.isEmpty) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 80),
+                          child: Center(
+                            child: CupertinoActivityIndicator(radius: 14),
+                          ),
+                        );
+                      }
+                      if (controller.weaknesses.isEmpty) {
+                        return const LokiEmptyState(
+                          icon: CupertinoIcons.scope,
+                          title: 'Nhận diện điểm cần cải thiện',
+                          subtitle:
+                              'Thêm điểm yếu để gắn các thói quen hằng ngày và theo dõi tiến bộ.',
+                        );
+                      }
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.surfaceMuted,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: c.border),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: c.accentAmberSoft,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  CupertinoIcons.scope,
-                                  size: 18,
-                                  color: c.accentAmber,
-                                ),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
+                              decoration: BoxDecoration(
+                                color: c.surfaceMuted,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: c.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: c.accentAmberSoft,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      CupertinoIcons.scope,
+                                      size: 18,
+                                      color: c.accentAmber,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${controller.weaknesses.length} điểm yếu đang theo dõi',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: c.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Chạm vào thẻ để gắn thói quen hoặc chỉnh sửa',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: c.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                            itemCount: controller.weaknesses.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (ctx, index) {
+                              final w = controller.weaknesses[index];
+                              return LokiCard(
+                                onTap: () => _showActions(context, w),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      '${controller.weaknesses.length} điểm yếu đang theo dõi',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: c.textPrimary,
-                                      ),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: c.primarySoft,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            CupertinoIcons.bolt_fill,
+                                            size: 18,
+                                            color: c.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                w.title,
+                                                style: TextStyle(
+                                                  fontSize: 16.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: c.textPrimary,
+                                                  letterSpacing: -0.2,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                w.actionOrientation,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  height: 1.4,
+                                                  color: c.textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        CupertinoButton(
+                                          padding: EdgeInsets.zero,
+                                          minimumSize: const Size(36, 36),
+                                          onPressed: () =>
+                                              _showActions(context, w),
+                                          child: Icon(
+                                            CupertinoIcons.ellipsis_circle,
+                                            color: c.textSecondary,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Chạm vào thẻ để gắn thói quen hoặc chỉnh sửa',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: c.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                        itemCount: controller.weaknesses.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (ctx, index) {
-                          final w = controller.weaknesses[index];
-                          return LokiCard(
-                            onTap: () => _showActions(context, w),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                        color: c.primarySoft,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Icon(
-                                        CupertinoIcons.bolt_fill,
-                                        size: 18,
+                                    if (w.metricLabel != null) ...[
+                                      const SizedBox(height: 12),
+                                      LokiPillBadge(
+                                        icon: CupertinoIcons.chart_bar_alt_fill,
+                                        label: w.metricLabel!,
                                         color: c.primary,
+                                        backgroundColor: c.primarySoft,
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            w.title,
-                                            style: TextStyle(
-                                              fontSize: 16.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: c.textPrimary,
-                                              letterSpacing: -0.2,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            w.actionOrientation,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              height: 1.4,
-                                              color: c.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    CupertinoButton(
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: const Size(36, 36),
-                                      onPressed: () => _showActions(context, w),
-                                      child: Icon(
-                                        CupertinoIcons.ellipsis_circle,
-                                        color: c.textSecondary,
-                                      ),
-                                    ),
+                                    ],
                                   ],
                                 ),
-                                if (w.metricLabel != null) ...[
-                                  const SizedBox(height: 12),
-                                  LokiPillBadge(
-                                    icon: CupertinoIcons.chart_bar_alt_fill,
-                                    label: w.metricLabel!,
-                                    color: c.primary,
-                                    backgroundColor: c.primarySoft,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  );
-                }),
+                              );
+                            },
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                ],
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
-            ],
+            ),
           ),
         ),
       ),

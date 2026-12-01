@@ -9,7 +9,7 @@ class HabitFirestoreMapper {
 
   static Map<String, dynamic> habitToMap(Habit h) => {
     'id': h.id,
-    'weaknessId': h.weaknessId,
+    'weaknessIds': h.weaknessIds,
     'title': h.title,
     'currentTarget': h.currentTarget,
     'anchorHabitText': h.anchorHabitText,
@@ -21,19 +21,26 @@ class HabitFirestoreMapper {
     'updatedAt': Timestamp.fromDate(h.updatedAt),
   };
 
-  static Habit habitFromMap(Map<String, dynamic> map) => Habit(
-    id: map['id'] as String,
-    weaknessId: map['weaknessId'] as String?,
-    title: map['title'] as String,
-    currentTarget: map['currentTarget'] as String?,
-    anchorHabitText: map['anchorHabitText'] as String?,
-    targetDurationMinutes: map['targetDurationMinutes'] as int?,
-    metricPromptEnabled: (map['metricPromptEnabled'] as bool?) ?? false,
-    metricUnit: map['metricUnit'] as String?,
-    status: HabitStatus.values.byName(map['status'] as String),
-    createdAt: _parseTimestamp(map['createdAt']),
-    updatedAt: _parseTimestamp(map['updatedAt']),
-  );
+  static Habit habitFromMap(Map<String, dynamic> map) {
+    final rawIds = map['weaknessIds'];
+    final legacyId = map['weaknessId'] as String?;
+    final weaknessIds = rawIds is List
+        ? rawIds.whereType<String>().toList()
+        : (legacyId != null ? <String>[legacyId] : const <String>[]);
+    return Habit(
+      id: map['id'] as String,
+      weaknessIds: weaknessIds,
+      title: map['title'] as String,
+      currentTarget: map['currentTarget'] as String?,
+      anchorHabitText: map['anchorHabitText'] as String?,
+      targetDurationMinutes: map['targetDurationMinutes'] as int?,
+      metricPromptEnabled: (map['metricPromptEnabled'] as bool?) ?? false,
+      metricUnit: map['metricUnit'] as String?,
+      status: HabitStatus.values.byName(map['status'] as String),
+      createdAt: _parseTimestamp(map['createdAt']),
+      updatedAt: _parseTimestamp(map['updatedAt']),
+    );
+  }
 
   static Map<String, dynamic> scheduleToMap(HabitScheduleVersion s) => {
     'id': s.id,

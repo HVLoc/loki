@@ -410,69 +410,78 @@ class LifePlanPage extends GetView<LifePlanController> {
 
     await showCupertinoDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => CupertinoAlertDialog(
-          title: Text(existing == null ? 'Thêm mục tiêu' : 'Cập nhật mục tiêu'),
-          content: Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Column(
-              children: [
-                CupertinoTextField(
-                  controller: titleCtrl,
-                  placeholder: 'Mục tiêu *',
-                  padding: const EdgeInsets.all(10),
+      builder: (ctx) => Obx(
+        () => LokiLoadingOverlay(
+          isLoading: controller.isSaving.value,
+          child: StatefulBuilder(
+            builder: (ctx, setState) => CupertinoAlertDialog(
+              title: Text(
+                existing == null ? 'Thêm mục tiêu' : 'Cập nhật mục tiêu',
+              ),
+              content: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  children: [
+                    CupertinoTextField(
+                      controller: titleCtrl,
+                      placeholder: 'Mục tiêu *',
+                      padding: const EdgeInsets.all(10),
+                    ),
+                    const SizedBox(height: 8),
+                    CupertinoTextField(
+                      controller: planCtrl,
+                      placeholder: 'Kế hoạch tháng tới',
+                      padding: const EdgeInsets.all(10),
+                    ),
+                    const SizedBox(height: 10),
+                    Text('Tiến độ: $progress%'),
+                    SizedBox(
+                      width: double.infinity,
+                      child: CupertinoSlider(
+                        min: 0,
+                        max: 100,
+                        divisions: 20,
+                        value: progress.toDouble(),
+                        onChanged: (v) => setState(() => progress = v.round()),
+                      ),
+                    ),
+                    if (existing != null)
+                      CupertinoTextField(
+                        controller: reasonCtrl,
+                        placeholder: 'Lý do thay đổi kế hoạch (tuỳ chọn)',
+                        padding: const EdgeInsets.all(10),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                CupertinoTextField(
-                  controller: planCtrl,
-                  placeholder: 'Kế hoạch tháng tới',
-                  padding: const EdgeInsets.all(10),
+              ),
+              actions: [
+                CupertinoDialogAction(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text('cancel'.tr),
                 ),
-                const SizedBox(height: 10),
-                Text('Tiến độ: $progress%'),
-                SizedBox(
-                  width: double.infinity,
-                  child: CupertinoSlider(
-                    min: 0,
-                    max: 100,
-                    divisions: 20,
-                    value: progress.toDouble(),
-                    onChanged: (v) => setState(() => progress = v.round()),
-                  ),
+                CupertinoDialogAction(
+                  isDefaultAction: true,
+                  onPressed: controller.isSaving.value
+                      ? null
+                      : () async {
+                          if (titleCtrl.text.trim().isEmpty) return;
+                          await controller.saveGoal(
+                            existing: existing,
+                            title: titleCtrl.text,
+                            horizon: horizon,
+                            nextMonthPlan: planCtrl.text,
+                            progressPercent: progress,
+                            changeReason: reasonCtrl.text.trim().isEmpty
+                                ? null
+                                : reasonCtrl.text.trim(),
+                          );
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                        },
+                  child: Text('save'.tr),
                 ),
-                if (existing != null)
-                  CupertinoTextField(
-                    controller: reasonCtrl,
-                    placeholder: 'Lý do thay đổi kế hoạch (tuỳ chọn)',
-                    padding: const EdgeInsets.all(10),
-                  ),
               ],
             ),
           ),
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('cancel'.tr),
-            ),
-            CupertinoDialogAction(
-              isDefaultAction: true,
-              onPressed: () async {
-                if (titleCtrl.text.trim().isEmpty) return;
-                await controller.saveGoal(
-                  existing: existing,
-                  title: titleCtrl.text,
-                  horizon: horizon,
-                  nextMonthPlan: planCtrl.text,
-                  progressPercent: progress,
-                  changeReason: reasonCtrl.text.trim().isEmpty
-                      ? null
-                      : reasonCtrl.text.trim(),
-                );
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              },
-              child: Text('save'.tr),
-            ),
-          ],
         ),
       ),
     );

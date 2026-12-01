@@ -3,7 +3,7 @@ enum HabitStatus { active, paused, archived }
 class Habit {
   const Habit({
     required this.id,
-    this.weaknessId,
+    this.weaknessIds = const [],
     required this.title,
     this.currentTarget,
     this.anchorHabitText,
@@ -16,7 +16,7 @@ class Habit {
   });
 
   final String id;
-  final String? weaknessId;
+  final List<String> weaknessIds;
   final String title;
   final String? currentTarget;
   final String? anchorHabitText;
@@ -28,8 +28,7 @@ class Habit {
   final DateTime updatedAt;
 
   Habit copyWith({
-    String? weaknessId,
-    bool clearWeaknessId = false,
+    List<String>? weaknessIds,
     String? title,
     String? currentTarget,
     bool clearCurrentTarget = false,
@@ -42,7 +41,7 @@ class Habit {
   }) {
     return Habit(
       id: id,
-      weaknessId: clearWeaknessId ? null : (weaknessId ?? this.weaknessId),
+      weaknessIds: weaknessIds ?? this.weaknessIds,
       title: title ?? this.title,
       currentTarget: clearCurrentTarget
           ? null

@@ -30,6 +30,7 @@ class WeaknessesController extends GetxController {
 
   final RxList<Weakness> weaknesses = <Weakness>[].obs;
   final RxBool isLoading = false.obs;
+  final RxBool isSaving = false.obs;
   final RxString errorMessage = ''.obs;
 
   static const Uuid _uuid = Uuid();
@@ -97,14 +98,20 @@ class WeaknessesController extends GetxController {
     String weaknessId, {
     required bool archiveLinkedHabits,
   }) async {
-    final res = await _archiveWeakness(
-      weaknessId,
-      archiveLinkedHabits: archiveLinkedHabits,
-    );
-    if (res.isFailure) {
-      errorMessage.value = res.failureOrNull!.message;
-      return;
+    if (isSaving.value) return;
+    isSaving.value = true;
+    try {
+      final res = await _archiveWeakness(
+        weaknessId,
+        archiveLinkedHabits: archiveLinkedHabits,
+      );
+      if (res.isFailure) {
+        errorMessage.value = res.failureOrNull!.message;
+        return;
+      }
+      await loadWeaknesses();
+    } finally {
+      isSaving.value = false;
     }
-    await loadWeaknesses();
   }
 }

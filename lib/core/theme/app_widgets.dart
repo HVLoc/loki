@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:loading_overlay_pro/loading_overlay_pro.dart';
 import 'package:loki/core/theme/app_theme.dart';
 
 /// Soft, modern elevated card container with warm/dark border and subtle shadow.
@@ -512,6 +513,29 @@ class _LokiUnderlineFieldState extends State<LokiUnderlineField> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Shared loading overlay wrapper using `loading_overlay_pro` styled with
+/// the app's primary color.
+class LokiLoadingOverlay extends StatelessWidget {
+  const LokiLoadingOverlay({
+    super.key,
+    required this.isLoading,
+    required this.child,
+  });
+
+  final bool isLoading;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppTheme.colors(context);
+    return LoadingOverlayPro(
+      isLoading: isLoading,
+      progressIndicator: LoadingBouncingLine.circle(backgroundColor: c.primary),
+      child: child,
     );
   }
 }

@@ -52,7 +52,7 @@ class GetDailyStatsUseCase {
         DailyHabitDetail(
           habitId: entry.habit.id,
           habitTitle: entry.habit.title,
-          weaknessId: entry.habit.weaknessId,
+          weaknessIds: entry.habit.weaknessIds,
           status: log?.status,
           metricValue: log?.metricValue,
           note:
@@ -198,18 +198,22 @@ class GetMonthlyStatsUseCase {
               h.status != HabitStatus.archived ||
               (activeDaysCount[h.id] ?? 0) > 0,
         )
-        .map(
-          (h) => MonthlyHabitMetric(
+        .map((h) {
+          final weaknessTitles = h.weaknessIds
+              .map((id) => weaknessMap[id]?.title)
+              .whereType<String>()
+              .toList();
+          return MonthlyHabitMetric(
             habitId: h.id,
             habitTitle: h.title,
-            weaknessTitle: h.weaknessId == null
+            weaknessTitle: weaknessTitles.isEmpty
                 ? null
-                : weaknessMap[h.weaknessId]?.title,
+                : weaknessTitles.join(' • '),
             activeDaysInMonth: activeDaysCount[h.id] ?? 0,
             totalMetricValue: metricSum[h.id] ?? 0,
             metricUnit: h.metricUnit,
-          ),
-        )
+          );
+        })
         .toList();
 
     return MonthlySummary(

@@ -16,173 +16,182 @@ class TodayPage extends GetView<HabitsController> {
   Widget build(BuildContext context) {
     final c = AppTheme.colors(context);
 
-    return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: Text('tab_today'.tr),
-        border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
-      ),
-      child: SafeArea(
-        child: LokiFabScrollView(
-          fabLabel: 'add_habit'.tr,
-          onFabPressed: () => Get.toNamed(AppRoutes.habitForm),
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            slivers: [
-              CupertinoSliverRefreshControl(
-                onRefresh: () => controller.loadTodayHabits(),
-              ),
-              SliverToBoxAdapter(
-                child: Obx(() {
-                  if (!controller.notificationDenied.value) {
-                    return const SizedBox.shrink();
-                  }
-                  return Container(
-                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.accentAmberSoft,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: c.accentAmber.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          CupertinoIcons.bell_slash_fill,
-                          size: 18,
-                          color: c.accentAmber,
+    return Obx(
+      () => LokiLoadingOverlay(
+        isLoading: controller.isSaving.value,
+        child: CupertinoPageScaffold(
+          navigationBar: CupertinoNavigationBar(
+            middle: Text('tab_today'.tr),
+            border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
+          ),
+          child: SafeArea(
+            child: LokiFabScrollView(
+              fabLabel: 'add_habit'.tr,
+              onFabPressed: () => Get.toNamed(AppRoutes.habitForm),
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                slivers: [
+                  CupertinoSliverRefreshControl(
+                    onRefresh: () => controller.loadTodayHabits(),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Obx(() {
+                      if (!controller.notificationDenied.value) {
+                        return const SizedBox.shrink();
+                      }
+                      return Container(
+                        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'notification_denied_banner'.tr,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: c.textPrimary,
+                        decoration: BoxDecoration(
+                          color: c.accentAmberSoft,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: c.accentAmber.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              CupertinoIcons.bell_slash_fill,
+                              size: 18,
+                              color: c.accentAmber,
                             ),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'notification_denied_banner'.tr,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ),
+                            CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(32, 32),
+                              onPressed: () =>
+                                  controller.notificationDenied.value = false,
+                              child: Icon(
+                                CupertinoIcons.xmark_circle_fill,
+                                size: 18,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                        CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(32, 32),
-                          onPressed: () =>
-                              controller.notificationDenied.value = false,
-                          child: Icon(
-                            CupertinoIcons.xmark_circle_fill,
-                            size: 18,
-                            color: c.textSecondary,
+                      );
+                    }),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Obx(() {
+                      if (controller.isLoading.value &&
+                          controller.todayItems.isEmpty) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 80),
+                          child: Center(
+                            child: CupertinoActivityIndicator(radius: 14),
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ),
-              SliverToBoxAdapter(
-                child: Obx(() {
-                  if (controller.isLoading.value &&
-                      controller.todayItems.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 80),
-                      child: Center(
-                        child: CupertinoActivityIndicator(radius: 14),
-                      ),
-                    );
-                  }
-                  if (controller.todayItems.isEmpty) {
-                    return LokiEmptyState(
-                      icon: CupertinoIcons.sparkles,
-                      title: 'Gieo thói quen tốt mỗi ngày',
-                      subtitle: 'today_empty'.tr,
-                    );
-                  }
+                        );
+                      }
+                      if (controller.todayItems.isEmpty) {
+                        return LokiEmptyState(
+                          icon: CupertinoIcons.sparkles,
+                          title: 'Gieo thói quen tốt mỗi ngày',
+                          subtitle: 'today_empty'.tr,
+                        );
+                      }
 
-                  final items = controller.todayItems;
-                  final total = items.length;
-                  final pending = items
-                      .where(
-                        (e) =>
-                            e.todayLog?.status != HabitLogStatus.completed &&
-                            e.todayLog?.status != HabitLogStatus.skipped,
-                      )
-                      .toList();
-                  final finished = items
-                      .where(
-                        (e) =>
-                            e.todayLog?.status == HabitLogStatus.completed ||
-                            e.todayLog?.status == HabitLogStatus.skipped,
-                      )
-                      .toList();
-                  final doneCount = items
-                      .where(
-                        (e) => e.todayLog?.status == HabitLogStatus.completed,
-                      )
-                      .length;
-                  final progress = total == 0 ? 0.0 : doneCount / total;
-                  final bestStreak = items.fold<int>(
-                    0,
-                    (max, e) => e.currentStreak > max ? e.currentStreak : max,
-                  );
+                      final items = controller.todayItems;
+                      final total = items.length;
+                      final pending = items
+                          .where(
+                            (e) =>
+                                e.todayLog?.status !=
+                                    HabitLogStatus.completed &&
+                                e.todayLog?.status != HabitLogStatus.skipped,
+                          )
+                          .toList();
+                      final finished = items
+                          .where(
+                            (e) =>
+                                e.todayLog?.status ==
+                                    HabitLogStatus.completed ||
+                                e.todayLog?.status == HabitLogStatus.skipped,
+                          )
+                          .toList();
+                      final doneCount = items
+                          .where(
+                            (e) =>
+                                e.todayLog?.status == HabitLogStatus.completed,
+                          )
+                          .length;
+                      final progress = total == 0 ? 0.0 : doneCount / total;
+                      final bestStreak = items.fold<int>(
+                        0,
+                        (max, e) =>
+                            e.currentStreak > max ? e.currentStreak : max,
+                      );
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _BentoSummaryHeader(
-                        doneCount: doneCount,
-                        totalCount: total,
-                        progress: progress,
-                        bestStreak: bestStreak,
-                      ),
-                      if (pending.isNotEmpty) ...[
-                        _SectionHeader(
-                          title: 'Cần làm hôm nay',
-                          trailing: '${pending.length} việc',
-                          trailingColor: c.primary,
-                        ),
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          itemCount: pending.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (ctx, index) => _HabitFocusTile(
-                            item: pending[index],
-                            controller: controller,
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _BentoSummaryHeader(
+                            doneCount: doneCount,
+                            totalCount: total,
+                            progress: progress,
+                            bestStreak: bestStreak,
                           ),
-                        ),
-                      ],
-                      if (finished.isNotEmpty) ...[
-                        _SectionHeader(
-                          title: 'Đã xử lý',
-                          trailing: '${finished.length}/$total',
-                          trailingColor: c.textSecondary,
-                        ),
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          itemCount: finished.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (ctx, index) => _HabitFocusTile(
-                            item: finished[index],
-                            controller: controller,
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                }),
+                          if (pending.isNotEmpty) ...[
+                            _SectionHeader(
+                              title: 'Cần làm hôm nay',
+                              trailing: '${pending.length} việc',
+                              trailingColor: c.primary,
+                            ),
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              itemCount: pending.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (ctx, index) => _HabitFocusTile(
+                                item: pending[index],
+                                controller: controller,
+                              ),
+                            ),
+                          ],
+                          if (finished.isNotEmpty) ...[
+                            _SectionHeader(
+                              title: 'Đã xử lý',
+                              trailing: '${finished.length}/$total',
+                              trailingColor: c.textSecondary,
+                            ),
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              itemCount: finished.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (ctx, index) => _HabitFocusTile(
+                                item: finished[index],
+                                controller: controller,
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    }),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                ],
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
-            ],
+            ),
           ),
         ),
       ),

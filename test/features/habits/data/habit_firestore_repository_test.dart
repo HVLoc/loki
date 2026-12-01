@@ -34,7 +34,7 @@ void main() {
     () async {
       final habit = Habit(
         id: 'h-english',
-        weaknessId: 'starter_english',
+        weaknessIds: const ['starter_english', 'starter_discipline'],
         title: 'Học Tiếng Anh Prep',
         anchorHabitText: 'Sau khi uống cà phê sáng',
         targetDurationMinutes: 25,
