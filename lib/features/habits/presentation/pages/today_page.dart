@@ -23,6 +23,19 @@ class TodayPage extends GetView<HabitsController> {
           navigationBar: CupertinoNavigationBar(
             middle: Text('tab_today'.tr),
             border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
+            trailing: CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              minimumSize: const Size(44, 32),
+              onPressed: () => Get.toNamed(AppRoutes.allHabits),
+              child: Text(
+                'Tất cả',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: c.primary,
+                ),
+              ),
+            ),
           ),
           child: SafeArea(
             child: LokiFabScrollView(

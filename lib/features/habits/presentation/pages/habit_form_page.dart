@@ -5,6 +5,8 @@ import 'package:loading_overlay_pro/loading_overlay_pro.dart';
 import 'package:loki/core/theme/app_theme.dart';
 import 'package:loki/core/theme/app_widgets.dart';
 import 'package:loki/core/utils/local_date_utils.dart';
+import 'package:loki/features/habits/domain/entities/habit.dart';
+import 'package:loki/features/habits/domain/repositories/habit_repository.dart';
 import 'package:loki/features/habits/domain/usecases/habit_usecases.dart';
 import 'package:loki/features/habits/presentation/controllers/habits_controller.dart';
 import 'package:loki/features/weaknesses/presentation/controllers/weaknesses_controller.dart';
@@ -22,7 +24,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
   final _anchorCtrl = TextEditingController();
   final _durationCtrl = TextEditingController();
 
-  TodayHabitItem? _editing;
+  Habit? _editingHabit;
   final Set<String> _selectedWeaknessIds = {};
   int _weekdaysMask = LocalDateUtils.allWeekdaysMask;
   TimeOfDay? _reminderTime;
@@ -35,22 +37,38 @@ class _HabitFormPageState extends State<HabitFormPage> {
     super.initState();
     final arg = Get.arguments;
     if (arg is TodayHabitItem) {
-      _editing = arg;
-      _titleCtrl.text = arg.habit.title;
-      _targetCtrl.text = arg.habit.currentTarget ?? '';
-      _anchorCtrl.text = arg.habit.anchorHabitText ?? '';
-      if (arg.habit.targetDurationMinutes != null) {
-        _durationCtrl.text = '${arg.habit.targetDurationMinutes}';
-      }
-      _selectedWeaknessIds.addAll(arg.habit.weaknessIds);
-      _metricPromptEnabled = arg.habit.metricPromptEnabled;
-      _weekdaysMask = arg.activeSchedule.weekdaysMask;
-      final mins = arg.activeSchedule.reminderTimeMinutes;
-      if (mins != null) {
-        _reminderTime = TimeOfDay(hour: mins ~/ 60, minute: mins % 60);
-      }
+      _populateFromHabit(
+        arg.habit,
+        arg.activeSchedule.weekdaysMask,
+        arg.activeSchedule.reminderTimeMinutes,
+      );
+    } else if (arg is HabitWithSchedule) {
+      _populateFromHabit(
+        arg.habit,
+        arg.activeSchedule.weekdaysMask,
+        arg.activeSchedule.reminderTimeMinutes,
+      );
     } else if (arg is String) {
       _selectedWeaknessIds.add(arg);
+    }
+  }
+
+  void _populateFromHabit(Habit habit, int weekdaysMask, int? reminderMinutes) {
+    _editingHabit = habit;
+    _titleCtrl.text = habit.title;
+    _targetCtrl.text = habit.currentTarget ?? '';
+    _anchorCtrl.text = habit.anchorHabitText ?? '';
+    if (habit.targetDurationMinutes != null) {
+      _durationCtrl.text = '${habit.targetDurationMinutes}';
+    }
+    _selectedWeaknessIds.addAll(habit.weaknessIds);
+    _metricPromptEnabled = habit.metricPromptEnabled;
+    _weekdaysMask = weekdaysMask;
+    if (reminderMinutes != null) {
+      _reminderTime = TimeOfDay(
+        hour: reminderMinutes ~/ 60,
+        minute: reminderMinutes % 60,
+      );
     }
   }
 
@@ -142,7 +160,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
           ? null
           : _reminderTime!.hour * 60 + _reminderTime!.minute;
       final ok = await habitsCtrl.saveNewOrEditedHabit(
-        existing: _editing?.habit,
+        existing: _editingHabit,
         title: _titleCtrl.text,
         currentTarget: _targetCtrl.text,
         weaknessIds: _selectedWeaknessIds.toList(),
@@ -171,7 +189,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
       progressIndicator: LoadingBouncingLine.circle(backgroundColor: c.primary),
       child: CupertinoPageScaffold(
         navigationBar: CupertinoNavigationBar(
-          middle: Text(_editing == null ? 'add_habit'.tr : 'edit_habit'.tr),
+          middle: Text(
+            _editingHabit == null ? 'add_habit'.tr : 'edit_habit'.tr,
+          ),
           border: Border(bottom: BorderSide(color: c.border, width: 0.6)),
         ),
         child: SafeArea(

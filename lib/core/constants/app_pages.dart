@@ -3,6 +3,7 @@ import 'package:loki/core/constants/app_routes.dart';
 import 'package:loki/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:loki/features/auth/presentation/pages/account_settings_page.dart';
 import 'package:loki/features/habits/presentation/bindings/habit_binding.dart';
+import 'package:loki/features/habits/presentation/pages/all_habits_page.dart';
 import 'package:loki/features/habits/presentation/pages/habit_form_page.dart';
 import 'package:loki/features/home/presentation/home_shell_page.dart';
 import 'package:loki/features/life_plan/presentation/controllers/life_plan_controller.dart';
@@ -25,12 +26,10 @@ final class AppPages {
         LifePlanBinding(),
       ],
     ),
+    GetPage(name: AppRoutes.allHabits, page: () => const AllHabitsPage()),
     GetPage(name: AppRoutes.habitForm, page: () => const HabitFormPage()),
     GetPage(name: AppRoutes.weaknessForm, page: () => const WeaknessFormPage()),
-    GetPage(
-      name: AppRoutes.weaknessForm,
-      page: () => const WeaknessFormPage(),
-    ),
+    GetPage(name: AppRoutes.weaknessForm, page: () => const WeaknessFormPage()),
     GetPage(
       name: AppRoutes.accountSettings,
       page: () => const AccountSettingsPage(),

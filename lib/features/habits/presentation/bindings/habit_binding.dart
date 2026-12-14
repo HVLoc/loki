@@ -51,6 +51,7 @@ class HabitBinding extends Bindings {
         saveHabit: Get.find<SaveHabitUseCase>(),
         switchHabitTarget: Get.find<SwitchHabitTargetUseCase>(),
         reminderScheduler: Get.find<ReminderScheduler>(),
+        habitRepository: Get.find<HabitRepository>(),
       ),
       fenix: true,
     );

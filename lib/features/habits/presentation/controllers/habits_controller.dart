@@ -5,6 +5,7 @@ import 'package:loki/core/utils/local_date_utils.dart';
 import 'package:loki/features/habits/domain/entities/habit.dart';
 import 'package:loki/features/habits/domain/entities/habit_schedule_version.dart';
 import 'package:loki/features/habits/domain/entities/habit_target_history.dart';
+import 'package:loki/features/habits/domain/repositories/habit_repository.dart';
 import 'package:loki/features/habits/domain/services/reminder_scheduler.dart';
 import 'package:loki/features/habits/domain/usecases/habit_usecases.dart';
 import 'package:uuid/uuid.dart';
@@ -16,12 +17,14 @@ class HabitsController extends GetxController {
     required SaveHabitUseCase saveHabit,
     SwitchHabitTargetUseCase? switchHabitTarget,
     required ReminderScheduler reminderScheduler,
+    HabitRepository? habitRepository,
   }) : this._(
          getTodayHabits: getTodayHabits,
          logHabitCheckIn: logHabitCheckIn,
          saveHabit: saveHabit,
          switchHabitTarget: switchHabitTarget,
          reminderScheduler: reminderScheduler,
+         habitRepository: habitRepository,
        );
 
   HabitsController._({
@@ -30,6 +33,7 @@ class HabitsController extends GetxController {
     required this._saveHabit,
     required this._switchHabitTarget,
     required this._reminderScheduler,
+    required this._habitRepository,
   });
 
   final GetTodayHabitsUseCase _getTodayHabits;
@@ -37,9 +41,12 @@ class HabitsController extends GetxController {
   final SaveHabitUseCase _saveHabit;
   final SwitchHabitTargetUseCase? _switchHabitTarget;
   final ReminderScheduler _reminderScheduler;
+  final HabitRepository? _habitRepository;
 
   final RxList<TodayHabitItem> todayItems = <TodayHabitItem>[].obs;
+  final RxList<HabitWithSchedule> allHabits = <HabitWithSchedule>[].obs;
   final RxBool isLoading = false.obs;
+  final RxBool isLoadingAll = false.obs;
   final RxBool isSaving = false.obs;
   final RxString errorMessage = ''.obs;
   final RxBool notificationDenied = false.obs;
@@ -225,7 +232,7 @@ class HabitsController extends GetxController {
         return false;
       }
     }
-    await loadTodayHabits();
+    await Future.wait([loadTodayHabits(), loadAllHabits()]);
     return true;
   }
 
@@ -247,8 +254,77 @@ class HabitsController extends GetxController {
         errorMessage.value = res.failureOrNull!.message;
         return false;
       }
-      await loadTodayHabits();
+      await Future.wait([loadTodayHabits(), loadAllHabits()]);
       return true;
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  Future<void> loadAllHabits() async {
+    final repo = _habitRepository;
+    if (repo == null) return;
+    isLoadingAll.value = true;
+    try {
+      final res = await repo.getAllHabits(includeArchived: true);
+      if (res.isFailure) {
+        errorMessage.value = res.failureOrNull!.message;
+        return;
+      }
+      final habits = res.dataOrNull!;
+      final items = <HabitWithSchedule>[];
+      for (final h in habits) {
+        final schRes = await repo.getScheduleVersions(h.id);
+        final schedules = [
+          ...(schRes.dataOrNull ?? const <HabitScheduleVersion>[]),
+        ]..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
+        final active = schedules.isNotEmpty
+            ? schedules.last
+            : HabitScheduleVersion(
+                id: 'default_${h.id}',
+                habitId: h.id,
+                effectiveFrom: LocalDateUtils.format(h.createdAt),
+                weekdaysMask: LocalDateUtils.allWeekdaysMask,
+                createdAt: h.createdAt,
+              );
+        items.add(
+          HabitWithSchedule(
+            habit: h,
+            activeSchedule: active,
+            allSchedules: schedules,
+          ),
+        );
+      }
+      allHabits.assignAll(items);
+    } finally {
+      isLoadingAll.value = false;
+    }
+  }
+
+  Future<void> toggleArchiveHabit(Habit habit) async {
+    final repo = _habitRepository;
+    if (repo == null || isSaving.value) return;
+    isSaving.value = true;
+    try {
+      if (habit.status == HabitStatus.archived) {
+        final res = await repo.updateHabitDetails(
+          habit.copyWith(status: HabitStatus.active, updatedAt: DateTime.now()),
+        );
+        if (res.isFailure) {
+          errorMessage.value = res.failureOrNull!.message;
+          return;
+        }
+      } else {
+        final res = await repo.deleteOrArchiveHabit(
+          habit.id,
+          hardDelete: false,
+        );
+        if (res.isFailure) {
+          errorMessage.value = res.failureOrNull!.message;
+          return;
+        }
+      }
+      await Future.wait([loadTodayHabits(), loadAllHabits()]);
     } finally {
       isSaving.value = false;
     }
