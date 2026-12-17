@@ -1,4 +1,6 @@
 import 'package:get/get.dart';
+import 'package:loki/features/habits/domain/repositories/habit_log_repository.dart';
+import 'package:loki/features/habits/domain/repositories/habit_repository.dart';
 import 'package:loki/features/weaknesses/data/repositories/weakness_firestore_repository_impl.dart';
 import 'package:loki/features/weaknesses/domain/repositories/weakness_repository.dart';
 import 'package:loki/features/weaknesses/domain/usecases/weakness_usecases.dart';
@@ -28,11 +30,19 @@ class WeaknessBinding extends Bindings {
       fenix: true,
     );
     Get.lazyPut(
+      () => GetWeaknessProgressUseCase(
+        habitRepository: Get.find<HabitRepository>(),
+        habitLogRepository: Get.find<HabitLogRepository>(),
+      ),
+      fenix: true,
+    );
+    Get.lazyPut(
       () => WeaknessesController(
         getWeaknesses: Get.find<GetWeaknessesUseCase>(),
         saveWeakness: Get.find<SaveWeaknessUseCase>(),
         archiveWeakness: Get.find<ArchiveWeaknessUseCase>(),
         seedStarterWeaknesses: Get.find<SeedStarterWeaknessesUseCase>(),
+        getWeaknessProgress: Get.find<GetWeaknessProgressUseCase>(),
       ),
       fenix: true,
     );

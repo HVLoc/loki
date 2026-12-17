@@ -102,6 +102,58 @@ class TodayPage extends GetView<HabitsController> {
                   ),
                   SliverToBoxAdapter(
                     child: Obx(() {
+                      final msg = controller.weaknessFeedbackMessage.value;
+                      if (msg.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Container(
+                        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.primarySoft,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: c.primary.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              CupertinoIcons.sparkles,
+                              size: 18,
+                              color: c.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                msg,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ),
+                            CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(32, 32),
+                              onPressed: controller.clearWeaknessFeedback,
+                              child: Icon(
+                                CupertinoIcons.xmark_circle_fill,
+                                size: 18,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Obx(() {
                       if (controller.isLoading.value &&
                           controller.todayItems.isEmpty) {
                         return const Padding(

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:loki/features/weaknesses/domain/entities/weakness.dart';
+import 'package:loki/features/weaknesses/domain/entities/weakness_progress.dart';
 import 'package:loki/features/weaknesses/domain/usecases/weakness_usecases.dart';
 import 'package:uuid/uuid.dart';
 
@@ -9,11 +10,13 @@ class WeaknessesController extends GetxController {
     required SaveWeaknessUseCase saveWeakness,
     required ArchiveWeaknessUseCase archiveWeakness,
     required SeedStarterWeaknessesUseCase seedStarterWeaknesses,
+    GetWeaknessProgressUseCase? getWeaknessProgress,
   }) : this._(
          getWeaknesses: getWeaknesses,
          saveWeakness: saveWeakness,
          archiveWeakness: archiveWeakness,
          seedStarterWeaknesses: seedStarterWeaknesses,
+         getWeaknessProgress: getWeaknessProgress,
        );
 
   WeaknessesController._({
@@ -21,14 +24,18 @@ class WeaknessesController extends GetxController {
     required this._saveWeakness,
     required this._archiveWeakness,
     required this._seedStarterWeaknesses,
+    required this._getWeaknessProgress,
   });
 
   final GetWeaknessesUseCase _getWeaknesses;
   final SaveWeaknessUseCase _saveWeakness;
   final ArchiveWeaknessUseCase _archiveWeakness;
   final SeedStarterWeaknessesUseCase _seedStarterWeaknesses;
+  final GetWeaknessProgressUseCase? _getWeaknessProgress;
 
   final RxList<Weakness> weaknesses = <Weakness>[].obs;
+  final RxMap<String, WeaknessProgress> progressByWeaknessId =
+      <String, WeaknessProgress>{}.obs;
   final RxBool isLoading = false.obs;
   final RxBool isSaving = false.obs;
   final RxString errorMessage = ''.obs;
@@ -48,11 +55,23 @@ class WeaknessesController extends GetxController {
       await _seedStarterWeaknesses();
     }
     final res = await _getWeaknesses();
+    if (res.isSuccess) {
+      weaknesses.assignAll(res.dataOrNull!);
+      await refreshProgress();
+    } else {
+      errorMessage.value = res.failureOrNull!.message;
+    }
+    isLoading.value = false;
+  }
+
+  Future<void> refreshProgress() async {
+    final useCase = _getWeaknessProgress;
+    if (useCase == null) return;
+    final res = await useCase(weaknesses.toList());
     res.fold(
-      (list) => weaknesses.assignAll(list),
+      (map) => progressByWeaknessId.assignAll(map),
       (f) => errorMessage.value = f.message,
     );
-    isLoading.value = false;
   }
 
   Future<bool> addOrUpdateWeakness({

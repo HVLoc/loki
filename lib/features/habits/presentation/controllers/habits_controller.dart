@@ -8,6 +8,7 @@ import 'package:loki/features/habits/domain/entities/habit_target_history.dart';
 import 'package:loki/features/habits/domain/repositories/habit_repository.dart';
 import 'package:loki/features/habits/domain/services/reminder_scheduler.dart';
 import 'package:loki/features/habits/domain/usecases/habit_usecases.dart';
+import 'package:loki/features/weaknesses/presentation/controllers/weaknesses_controller.dart';
 import 'package:uuid/uuid.dart';
 
 class HabitsController extends GetxController {
@@ -50,8 +51,10 @@ class HabitsController extends GetxController {
   final RxBool isSaving = false.obs;
   final RxString errorMessage = ''.obs;
   final RxBool notificationDenied = false.obs;
+  final RxString weaknessFeedbackMessage = ''.obs;
 
   StreamSubscription<ReminderActionEvent>? _reminderSub;
+  Timer? _feedbackTimer;
   static const Uuid _uuid = Uuid();
 
   @override
@@ -113,9 +116,46 @@ class HabitsController extends GetxController {
         errorMessage.value = res.failureOrNull!.message;
         return;
       }
+      clearWeaknessFeedback();
       await loadTodayHabits(now: now);
+      _syncWeaknessProgress();
+      _emitWeaknessFeedback(habit);
     } finally {
       isSaving.value = false;
+    }
+  }
+
+  void clearWeaknessFeedback() {
+    _feedbackTimer?.cancel();
+    _feedbackTimer = null;
+    weaknessFeedbackMessage.value = '';
+  }
+
+  void _emitWeaknessFeedback(Habit habit) {
+    if (habit.weaknessIds.isEmpty) return;
+    _feedbackTimer?.cancel();
+    final titles = <String>[];
+    if (Get.isRegistered<WeaknessesController>()) {
+      final weaknesses = Get.find<WeaknessesController>().weaknesses;
+      final byId = {for (final w in weaknesses) w.id: w.title};
+      for (final id in habit.weaknessIds.toSet()) {
+        final title = byId[id];
+        if (title != null && title.trim().isNotEmpty) {
+          titles.add(title.trim());
+        }
+      }
+    }
+    weaknessFeedbackMessage.value = titles.isNotEmpty
+        ? '+1 rèn luyện cho: ${titles.join(' • ')}'
+        : '+1 ngày rèn luyện điểm yếu';
+    _feedbackTimer = Timer(const Duration(milliseconds: 2500), () {
+      weaknessFeedbackMessage.value = '';
+    });
+  }
+
+  void _syncWeaknessProgress() {
+    if (Get.isRegistered<WeaknessesController>()) {
+      unawaited(Get.find<WeaknessesController>().refreshProgress());
     }
   }
 
@@ -132,7 +172,9 @@ class HabitsController extends GetxController {
         errorMessage.value = res.failureOrNull!.message;
         return;
       }
+      clearWeaknessFeedback();
       await loadTodayHabits(now: now);
+      _syncWeaknessProgress();
     } finally {
       isSaving.value = false;
     }
@@ -147,7 +189,9 @@ class HabitsController extends GetxController {
         errorMessage.value = res.failureOrNull!.message;
         return;
       }
+      clearWeaknessFeedback();
       await loadTodayHabits(now: now);
+      _syncWeaknessProgress();
     } finally {
       isSaving.value = false;
     }
@@ -233,6 +277,7 @@ class HabitsController extends GetxController {
       }
     }
     await Future.wait([loadTodayHabits(), loadAllHabits()]);
+    _syncWeaknessProgress();
     return true;
   }
 
@@ -255,6 +300,7 @@ class HabitsController extends GetxController {
         return false;
       }
       await Future.wait([loadTodayHabits(), loadAllHabits()]);
+      _syncWeaknessProgress();
       return true;
     } finally {
       isSaving.value = false;
@@ -325,6 +371,7 @@ class HabitsController extends GetxController {
         }
       }
       await Future.wait([loadTodayHabits(), loadAllHabits()]);
+      _syncWeaknessProgress();
     } finally {
       isSaving.value = false;
     }
@@ -339,6 +386,7 @@ class HabitsController extends GetxController {
 
   @override
   void onClose() {
+    _feedbackTimer?.cancel();
     _reminderSub?.cancel();
     super.onClose();
   }

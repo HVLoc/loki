@@ -1,10 +1,13 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:loki/core/constants/app_routes.dart';
 import 'package:loki/core/theme/app_theme.dart';
 import 'package:loki/core/theme/app_widgets.dart';
 import 'package:loki/features/weaknesses/domain/entities/weakness.dart';
+import 'package:loki/features/weaknesses/domain/entities/weakness_progress.dart';
 import 'package:loki/features/weaknesses/presentation/controllers/weaknesses_controller.dart';
+import 'package:loki/features/weaknesses/presentation/widgets/weakness_stage_style.dart';
 
 class WeaknessesPage extends GetView<WeaknessesController> {
   const WeaknessesPage({super.key});
@@ -53,6 +56,13 @@ class WeaknessesPage extends GetView<WeaknessesController> {
                         );
                       }
 
+                      final strongCount = controller.weaknesses.where((w) {
+                        final stage =
+                            controller.progressByWeaknessId[w.id]?.stage;
+                        return stage == WeaknessStage.steady ||
+                            stage == WeaknessStage.mastered;
+                      }).length;
+
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -99,7 +109,7 @@ class WeaknessesPage extends GetView<WeaknessesController> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          'Chạm vào thẻ để gắn thói quen hoặc chỉnh sửa',
+                                          '$strongCount điểm yếu đã vững vàng/làm chủ • Chạm để thao tác',
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             color: c.textSecondary,
@@ -121,8 +131,19 @@ class WeaknessesPage extends GetView<WeaknessesController> {
                                 const SizedBox(height: 12),
                             itemBuilder: (ctx, index) {
                               final w = controller.weaknesses[index];
+                              final progress =
+                                  controller.progressByWeaknessId[w.id];
+                              final stage =
+                                  progress?.stage ?? WeaknessStage.unlinked;
+                              final stageStyle = weaknessStageStyle(c, stage);
+                              final hasMetric = w.metricLabel != null;
+                              final showWrap = progress != null || hasMetric;
+
                               return LokiCard(
-                                onTap: () => _showActions(context, w),
+                                onTap: () => Get.toNamed(
+                                  AppRoutes.weaknessDetail,
+                                  arguments: w,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -160,7 +181,14 @@ class WeaknessesPage extends GetView<WeaknessesController> {
                                                   letterSpacing: -0.2,
                                                 ),
                                               ),
-                                              const SizedBox(height: 4),
+                                              const SizedBox(height: 6),
+                                              LokiPillBadge(
+                                                label: stageStyle.label,
+                                                color: stageStyle.color,
+                                                backgroundColor:
+                                                    stageStyle.background,
+                                              ),
+                                              const SizedBox(height: 6),
                                               Text(
                                                 w.actionOrientation,
                                                 style: TextStyle(
@@ -184,13 +212,100 @@ class WeaknessesPage extends GetView<WeaknessesController> {
                                         ),
                                       ],
                                     ),
-                                    if (w.metricLabel != null) ...[
+                                    if (progress != null &&
+                                        progress.stage !=
+                                            WeaknessStage.unlinked) ...[
                                       const SizedBox(height: 12),
-                                      LokiPillBadge(
-                                        icon: CupertinoIcons.chart_bar_alt_fill,
-                                        label: w.metricLabel!,
-                                        color: c.primary,
-                                        backgroundColor: c.primarySoft,
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              'Tiến bộ 30 ngày',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: c.textSecondary,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            '${(progress.rate30d * 100).round()}%',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: c.textPrimary,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: LinearProgressIndicator(
+                                          value: progress.rate30d.clamp(
+                                            0.0,
+                                            1.0,
+                                          ),
+                                          minHeight: 6,
+                                          backgroundColor: c.surfaceMuted,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                stageStyle.color,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                    if (showWrap) ...[
+                                      const SizedBox(height: 12),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          if (progress != null) ...[
+                                            LokiPillBadge(
+                                              icon: CupertinoIcons.link,
+                                              label:
+                                                  '${progress.linkedHabitsCount} thói quen',
+                                              color: c.textSecondary,
+                                              backgroundColor: c.surfaceMuted,
+                                            ),
+                                            if (progress.linkedHabitsCount >
+                                                0) ...[
+                                              LokiPillBadge(
+                                                icon: CupertinoIcons.flame_fill,
+                                                label:
+                                                    'Tuần này ${(progress.rate7d * 100).round()}%',
+                                                color: c.accentAmber,
+                                                backgroundColor:
+                                                    c.accentAmberSoft,
+                                              ),
+                                              LokiPillBadge(
+                                                icon: CupertinoIcons
+                                                    .checkmark_seal_fill,
+                                                label:
+                                                    '${progress.completedCheckIns30d} lượt',
+                                                color: c.primary,
+                                                backgroundColor: c.primarySoft,
+                                              ),
+                                            ],
+                                          ],
+                                          if (hasMetric)
+                                            LokiPillBadge(
+                                              icon: CupertinoIcons
+                                                  .chart_bar_alt_fill,
+                                              label:
+                                                  progress != null &&
+                                                      progress.totalMetricValue >
+                                                          0
+                                                  ? '${w.metricLabel!} • ${progress.totalMetricValue.toStringAsFixed(0)}'
+                                                  : w.metricLabel!,
+                                              color: c.primary,
+                                              backgroundColor: c.primarySoft,
+                                            ),
+                                        ],
                                       ),
                                     ],
                                   ],
